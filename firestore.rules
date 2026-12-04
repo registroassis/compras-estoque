@@ -1,0 +1,142 @@
+rules_version = '2';
+// Regras de segurança — Gestão de Compras e Estoque | CRI Assis
+// Princípios: página pública só CRIA solicitações válidas (com o código do QR Code e limite de frequência);
+// tudo o mais exige login ativo; estoque só muda junto com uma movimentação registrada;
+// histórico (movimentações e auditoria) nunca pode ser alterado ou apagado.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function logado() { return request.auth != null; }
+    function caminhoEu() { return /databases/$(database)/documents/usuarios/$(request.auth.uid); }
+    function eu() { return get(caminhoEu()).data; }
+    function ativo() { return logado() && exists(caminhoEu()) && eu().ativo == true; }
+    function admin() { return ativo() && eu().papel == 'admin'; }
+    function pode(p) { return ativo() && (eu().papel == 'admin' || eu().get('permissoes', {}).get(p, false) == true); }
+    function d() { return request.resource.data; }
+    function texto(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
+    function soMudou(campos) { return d().diff(resource.data).affectedKeys().hasOnly(campos); }
+    function carimbo() { return d().uid == request.auth.uid && d().em == request.time; }
+
+    // ---------------- Configurações ----------------
+    match /config/instalacao {
+      allow get: if true; // a tela de login precisa saber se o sistema já foi instalado
+      allow create: if logado() && !exists(/databases/$(database)/documents/config/instalacao)
+        && d().adminUid == request.auth.uid
+        && getAfter(caminhoEu()).data.papel == 'admin';
+      allow update, delete: if false;
+    }
+    match /config/publico { allow read, write: if admin(); }           // código secreto do QR Code
+    match /config/listas { allow read: if true; allow write: if admin() || pode('produtos'); }
+    match /config/alertas { allow read: if ativo(); allow write: if admin(); }
+    match /config/contadores {
+      allow read: if ativo();
+      allow create: if admin();
+      allow update: if pode('compras') && d().compras == resource.data.compras + 1;
+    }
+
+    // ---------------- Usuários ----------------
+    match /usuarios/{uid} {
+      allow read: if ativo() || (logado() && request.auth.uid == uid);
+      // instalação: a primeira conta se torna a administradora principal
+      allow create: if (logado() && request.auth.uid == uid && !exists(/databases/$(database)/documents/config/instalacao)
+                        && getAfter(/databases/$(database)/documents/config/instalacao).data.adminUid == uid
+                        && d().papel == 'admin' && d().ativo == true)
+                    || admin();
+      allow update: if (admin() && (uid != get(/databases/$(database)/documents/config/instalacao).data.adminUid
+                                    || (d().papel == 'admin' && d().ativo == true)))
+                    || (ativo() && request.auth.uid == uid && soMudou(['notificacoes', 'alertasVistos', 'ultimoAcesso']));
+      allow delete: if false;
+
+    }
+
+    // ---------------- Página pública ----------------
+    match /catalogo/{id} { allow read: if true; allow write: if pode('produtos'); }
+    match /colaboradores/{id} { allow read: if true; allow create, update, delete: if admin(); }
+
+    // Limite de frequência por aparelho: 1 envio a cada 30 segundos
+    match /limites/{disp} {
+      allow read: if false;
+      allow create: if disp.size() >= 8 && disp.size() <= 40 && d().keys().hasOnly(['ultima', 'n']) && d().ultima == request.time && d().n == 1;
+      allow update: if d().keys().hasOnly(['ultima', 'n']) && d().ultima == request.time
+                    && request.time > resource.data.ultima + duration.value(30, 's') && d().n == resource.data.n + 1;
+    }
+
+    match /solicitacoes/{id} {
+      allow read: if ativo();
+      allow create: if solicitacaoValida();
+      allow update: if (pode('solicitacoes') || pode('compras'))
+                    && d().diff(resource.data).affectedKeys().hasOnly(['status', 'motivo', 'compraId', 'compraNumero', 'tratadoEm', 'tratadoPor', 'produtoId'])
+                    && d().status in ['nova', 'em_compra', 'atendida', 'ciente', 'rejeitada'];
+      allow delete: if false;
+    }
+    function solicitacaoValida() {
+      let s = d();
+      let lim = /databases/$(database)/documents/limites/$(s.dispositivo);
+      return s.keys().hasOnly(['tipo', 'produtoId', 'produtoNome', 'categoria', 'unidade', 'qtdDisponivel', 'qtdNecessaria', 'observacoes', 'nome', 'setor', 'colaboradorId', 'criadoEm', 'status', 'token', 'dispositivo', 'origem'])
+        && s.keys().hasAll(['tipo', 'produtoNome', 'qtdDisponivel', 'qtdNecessaria', 'nome', 'setor', 'criadoEm', 'status', 'token', 'dispositivo'])
+        && s.tipo in ['acabando', 'compra']
+        && s.status == 'nova'
+        && s.criadoEm == request.time
+        && texto(s.nome, 3, 80) && texto(s.setor, 0, 60) && texto(s.produtoNome, 2, 120)
+        && (s.get('observacoes', '') is string && s.get('observacoes', '').size() <= 500)
+        && (s.get('categoria', '') is string && s.get('categoria', '').size() <= 80)
+        && (s.get('unidade', '') is string && s.get('unidade', '').size() <= 40)
+        && (s.get('produtoId', null) == null || exists(/databases/$(database)/documents/catalogo/$(s.produtoId)))
+        && (s.qtdDisponivel is number) && s.qtdDisponivel >= 0 && s.qtdDisponivel <= 100000
+        && (s.qtdNecessaria is number) && s.qtdNecessaria > 0 && s.qtdNecessaria <= 100000
+        && texto(s.dispositivo, 8, 40)
+        && s.token == get(/databases/$(database)/documents/config/publico).data.token
+        && getAfter(lim).data.ultima == request.time;
+    }
+
+    // ---------------- Produtos e estoque ----------------
+    function estoqueRegistrado(id) {
+      let mov = /databases/$(database)/documents/movimentacoes/$(d().ultimaMovId);
+      return !exists(mov) && existsAfter(mov) && getAfter(mov).data.produtoId == id && getAfter(mov).data.saldoNovo == d().estoqueAtual;
+    }
+    match /produtos/{id} {
+      allow read: if ativo();
+      allow create: if pode('produtos') && texto(d().nome, 2, 120) && d().estoqueAtual is number && estoqueRegistrado(id);
+      allow update: if (pode('produtos') && texto(d().nome, 2, 120) && d().estoqueAtual == resource.data.estoqueAtual && d().get('ultimaMovId', '') == resource.data.get('ultimaMovId', ''))
+                    || ((pode('estoque') || pode('compras')) && estoqueRegistrado(id) && d().estoqueAtual >= 0
+                        && soMudou(['estoqueAtual', 'ultimaMovId', 'atualizadoEm', 'atualizadoPor', 'ultimaCompra', 'precoReferencia']));
+      allow delete: if false;
+    }
+    match /movimentacoes/{id} {
+      allow read: if ativo();
+      allow create: if (pode('estoque') || pode('compras') || pode('produtos')) && carimbo()
+                    && d().tipo in ['entrada', 'saida', 'ajuste', 'inicial'] && d().saldoNovo is number && d().saldoNovo >= 0;
+      allow update, delete: if false;
+    }
+
+    // ---------------- Compras ----------------
+    function aprovando() {
+      return (resource.data.status == 'aguardando_aprovacao' && d().status != 'aguardando_aprovacao' && d().status != 'cancelada')
+          || (d().status == 'aprovada' && resource.data.status != 'aprovada');
+    }
+    match /compras/{id} {
+      allow read: if ativo();
+      allow create: if pode('compras') && d().numero is int && d().itens is list && d().itens.size() > 0
+                    && (d().status == 'aguardando_aprovacao' || pode('aprovar'));
+      allow update: if (pode('compras') || pode('aprovar'))
+                    && d().numero == resource.data.numero
+                    && d().historico.size() > resource.data.historico.size()
+                    && resource.data.status != 'cancelada'
+                    && (!aprovando() || pode('aprovar'))
+                    && (pode('compras') || d().status in ['aguardando_orcamento', 'aprovada', 'cancelada']);
+      allow delete: if false;
+    }
+
+    // ---------------- Cadastros ----------------
+    match /fornecedores/{id} { allow read: if ativo(); allow create, update: if pode('fornecedores') && texto(d().nome, 2, 150); allow delete: if false; }
+    match /certificados/{id} { allow read: if ativo(); allow create, update: if pode('certificados'); allow delete: if false; }
+
+    // ---------------- Auditoria (somente inclusão) ----------------
+    match /auditoria/{id} {
+      allow read: if ativo();
+      allow create: if ativo() && carimbo() && texto(d().descricao, 1, 3000);
+      allow update, delete: if false;
+    }
+
+  }
+}

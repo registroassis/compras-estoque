@@ -1,0 +1,337 @@
+{
+ "colaboradores": [
+  "Agnys",
+  "Ana Laura",
+  "Ana Luiza Nizoli",
+  "Ana Luiza Silva",
+  "Aryane",
+  "Beatriz Aparecida",
+  "Beatriz Silva",
+  "Carla",
+  "Cristiane",
+  "Felipe",
+  "Flávia",
+  "Gabriela",
+  "Giovana",
+  "Helen",
+  "Isabela",
+  "João",
+  "Juliana",
+  "Lara",
+  "Leonardo",
+  "Letícia",
+  "Luiza",
+  "Maria Eduarda",
+  "Nayana",
+  "Nayara",
+  "Raquel",
+  "Vinícius",
+  "Viviane"
+ ],
+ "fornecedores": [
+  {
+   "nome": "Altolim",
+   "contato": "",
+   "cnpj": "04567748000121",
+   "telefone": "1833023434",
+   "whatsapp": "18997222944",
+   "email": "",
+   "categorias": [
+    "Material de higiene e limpeza"
+   ],
+   "condicoes": "",
+   "observacoes": "Razão social: Comercial Zanchetta Assis Eireli. Av. Otto Ribeiro, 1135 – Centro, Assis/SP. Financeiro: (18) 3302-3410. WhatsApp de pedidos conforme boleto — confirmar."
+  },
+  {
+   "nome": "Papelaria Papelão",
+   "contato": "",
+   "cnpj": "09169073000186",
+   "telefone": "1833214832",
+   "whatsapp": "",
+   "email": "",
+   "categorias": [
+    "Material de escritório e papelaria",
+    "Papel sulfite"
+   ],
+   "condicoes": "",
+   "observacoes": "Razão social: Papelaria Papelão Assis ME. Rua Sebastião da Silva Leite, 1144 – Centro, Assis/SP."
+  },
+  {
+   "nome": "Papelaria Palimercio",
+   "contato": "",
+   "cnpj": "96171541000151",
+   "telefone": "1833247833",
+   "whatsapp": "",
+   "email": "",
+   "categorias": [
+    "Material de escritório e papelaria",
+    "Papel sulfite"
+   ],
+   "condicoes": "",
+   "observacoes": "Razão social: Palimercio M. Costa Moura Ltda. Rua Capitão Assis, 325 – Centro, Assis/SP."
+  },
+  {
+   "nome": "Marcoplast Embalagens",
+   "contato": "",
+   "cnpj": "55767776000123",
+   "telefone": "1833224072",
+   "whatsapp": "",
+   "email": "marcoplastembalagens@yahoo.com.br",
+   "categorias": [
+    "Material de higiene e limpeza",
+    "Outros materiais"
+   ],
+   "condicoes": "",
+   "observacoes": "Razão social: Marcoplast Comércio de Embalagens Ltda – ME. Rua André Perine, 1144 – Vila Santa Cecília, Assis/SP."
+  },
+  {
+   "nome": "Kalunga",
+   "contato": "",
+   "cnpj": "43283811024253",
+   "telefone": "",
+   "whatsapp": "",
+   "email": "",
+   "categorias": [
+    "Material de escritório e papelaria",
+    "Papel sulfite"
+   ],
+   "condicoes": "",
+   "observacoes": "Razão social: Kalunga S.A. R. Floriano Peixoto, 145 – Centro, Assis/SP. Telefone não consta na nota."
+  }
+ ],
+ "produtos": [
+  {
+   "nome": "Papel sulfite A4",
+   "marca": "",
+   "tamanho": "A4 · 75 g/m² · 210 x 297 mm",
+   "embalagem": "caixa com 2.500 folhas",
+   "categoria": "Papel sulfite",
+   "unidade": "caixa",
+   "fornecedor": "Kalunga",
+   "estoqueAtual": 0
+  },
+  {
+   "nome": "Papel Canson A4",
+   "marca": "Canson",
+   "tamanho": "A4 · branco/creme · 120 g e 180 g",
+   "embalagem": "folha avulsa",
+   "categoria": "Material de escritório e papelaria",
+   "unidade": "folha",
+   "fornecedor": "Papelaria Papelão",
+   "estoqueAtual": 0
+  },
+  {
+   "nome": "Fita dupla face de espuma",
+   "marca": "3M",
+   "tamanho": "24 mm x 2 m · fixação extrema 5 kg",
+   "embalagem": "rolo",
+   "categoria": "Material de escritório e papelaria",
+   "unidade": "rolo",
+   "fornecedor": "Papelaria Papelão",
+   "estoqueAtual": 0
+  },
+  {
+   "nome": "Grampo 26/6 galvanizado",
+   "marca": "BRW",
+   "tamanho": "26/6",
+   "embalagem": "caixa com 5.000 grampos",
+   "categoria": "Material de escritório e papelaria",
+   "unidade": "caixa",
+   "fornecedor": "Papelaria Palimercio",
+   "estoqueAtual": 0
+  },
+  {
+   "nome": "Fita adesiva transparente",
+   "marca": "Eurocel",
+   "tamanho": "45 mm x 45 m",
+   "embalagem": "rolo",
+   "categoria": "Material de escritório e papelaria",
+   "unidade": "rolo",
+   "fornecedor": "Papelaria Palimercio",
+   "estoqueAtual": 0
+  },
+  {
+   "nome": "Molha-dedo",
+   "marca": "Maxcril",
+   "tamanho": "12 g · com glicerina",
+   "embalagem": "unidade",
+   "categoria": "Material de escritório e papelaria",
+   "unidade": "unidade",
+   "fornecedor": "Papelaria Palimercio",
+   "estoqueAtual": 0
+  },
+  {
+   "nome": "Corretivo em fita (refil)",
+   "marca": "Mercur",
+   "tamanho": "6 m",
+   "embalagem": "unidade",
+   "categoria": "Material de escritório e papelaria",
+   "unidade": "unidade",
+   "fornecedor": "Papelaria Palimercio",
+   "estoqueAtual": 0
+  },
+  {
+   "nome": "Marca-texto amarelo",
+   "marca": "Pilot (Lumi Color)",
+   "tamanho": "",
+   "embalagem": "unidade",
+   "categoria": "Material de escritório e papelaria",
+   "unidade": "unidade",
+   "fornecedor": "Papelaria Palimercio",
+   "estoqueAtual": 0
+  },
+  {
+   "nome": "Bloco adesivo amarelo 38 x 50 mm",
+   "marca": "Jocar Office",
+   "tamanho": "38 x 50 mm",
+   "embalagem": "bloco com 100 folhas",
+   "categoria": "Material de escritório e papelaria",
+   "unidade": "bloco",
+   "fornecedor": "Papelaria Palimercio",
+   "estoqueAtual": 0
+  },
+  {
+   "nome": "Bloco adesivo amarelo 76 x 76 mm",
+   "marca": "",
+   "tamanho": "76 x 76 mm",
+   "embalagem": "bloco com 100 folhas",
+   "categoria": "Material de escritório e papelaria",
+   "unidade": "bloco",
+   "fornecedor": "Papelaria Palimercio",
+   "estoqueAtual": 0
+  },
+  {
+   "nome": "Clipes 4/0",
+   "marca": "ACC",
+   "tamanho": "nº 4/0",
+   "embalagem": "caixa com 500 g (367 unidades)",
+   "categoria": "Material de escritório e papelaria",
+   "unidade": "caixa",
+   "fornecedor": "Papelaria Palimercio",
+   "estoqueAtual": 0
+  },
+  {
+   "nome": "Saco de lixo preto reforçado 20 L",
+   "marca": "",
+   "tamanho": "20 litros",
+   "embalagem": "pacote de 1 kg",
+   "categoria": "Material de higiene e limpeza",
+   "unidade": "fardo",
+   "fornecedor": "Altolim",
+   "estoqueAtual": 0
+  },
+  {
+   "nome": "Saco de lixo preto reforçado 40 L",
+   "marca": "",
+   "tamanho": "40 litros",
+   "embalagem": "pacote de 1 kg",
+   "categoria": "Material de higiene e limpeza",
+   "unidade": "pacote",
+   "fornecedor": "Altolim",
+   "estoqueAtual": 0
+  },
+  {
+   "nome": "Saco de lixo preto reforçado 60 L",
+   "marca": "",
+   "tamanho": "60 litros",
+   "embalagem": "pacote de 1 kg",
+   "categoria": "Material de higiene e limpeza",
+   "unidade": "pacote",
+   "fornecedor": "Altolim",
+   "estoqueAtual": 0
+  },
+  {
+   "nome": "Detergente líquido perolado AL-90",
+   "marca": "AL-90",
+   "tamanho": "5 litros",
+   "embalagem": "galão",
+   "categoria": "Material de higiene e limpeza",
+   "unidade": "galão",
+   "fornecedor": "Altolim",
+   "estoqueAtual": 0
+  },
+  {
+   "nome": "Detergente cristal",
+   "marca": "Limpol",
+   "tamanho": "500 ml",
+   "embalagem": "frasco",
+   "categoria": "Material de higiene e limpeza",
+   "unidade": "frasco",
+   "fornecedor": "Altolim",
+   "estoqueAtual": 0
+  },
+  {
+   "nome": "Detergente alcalino AL-100",
+   "marca": "AL-100",
+   "tamanho": "1 litro",
+   "embalagem": "frasco de 1 L",
+   "categoria": "Material de higiene e limpeza",
+   "unidade": "litro",
+   "fornecedor": "Altolim",
+   "estoqueAtual": 0
+  },
+  {
+   "nome": "Papel toalha",
+   "marca": "Nobre (Total)",
+   "tamanho": "",
+   "embalagem": "caixa com 2.000 folhas",
+   "categoria": "Material de higiene e limpeza",
+   "unidade": "caixa",
+   "fornecedor": "Altolim",
+   "estoqueAtual": 0
+  },
+  {
+   "nome": "Esponja multiuso",
+   "marca": "Esfrebom",
+   "tamanho": "",
+   "embalagem": "pacote com 4 (leve 4, pague 3)",
+   "categoria": "Material de higiene e limpeza",
+   "unidade": "pacote",
+   "fornecedor": "Altolim",
+   "estoqueAtual": 0
+  },
+  {
+   "nome": "Copo descartável transparente 180 ml",
+   "marca": "Copaza",
+   "tamanho": "180 ml",
+   "embalagem": "pacote com 100",
+   "categoria": "Material de higiene e limpeza",
+   "unidade": "pacote",
+   "fornecedor": "Altolim",
+   "estoqueAtual": 0
+  },
+  {
+   "nome": "Copo descartável transparente 50 ml (café)",
+   "marca": "Copaza",
+   "tamanho": "50 ml",
+   "embalagem": "pacote com 100",
+   "categoria": "Material de higiene e limpeza",
+   "unidade": "pacote",
+   "fornecedor": "Altolim",
+   "estoqueAtual": 0
+  },
+  {
+   "nome": "Frasco PET spray",
+   "marca": "Drex",
+   "tamanho": "30 ml",
+   "embalagem": "pacote com 10",
+   "categoria": "Outros materiais",
+   "unidade": "pacote",
+   "fornecedor": "Marcoplast Embalagens",
+   "estoqueAtual": 0
+  },
+  {
+   "nome": "Saco plástico virgem 24 x 34 cm",
+   "marca": "",
+   "tamanho": "24 x 34 cm · espessura 0,15",
+   "embalagem": "vendido por kg",
+   "categoria": "Outros materiais",
+   "unidade": "kg",
+   "fornecedor": "Marcoplast Embalagens",
+   "estoqueAtual": 0
+  }
+ ],
+ "unidades": [
+  "folha"
+ ]
+}
