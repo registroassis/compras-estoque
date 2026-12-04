@@ -68,10 +68,15 @@ export function abrirIncluirEmCompra({ itens, solicitacaoIds }) {
 }
 
 // ---------- WhatsApp ----------
+const ENDERECO = 'Cartório de Registro de Imóveis de Assis\nAv. Rui Barbosa, 890 – Centro – Assis/SP – CEP 19814-000\nTelefone: (18) 3302-1530';
+export const MODELOS_PADRAO = {
+  orcamento: `Olá, {saudacao}! Gostaria de solicitar um orçamento dos seguintes materiais:\n\n{itens}\n\nPoderia encaminhar os valores e as condições de pagamento?\n\n${ENDERECO}`,
+  pedido: `Olá! Segue nosso pedido de compra:\n\n{itens}\n\nPor gentileza, confirmar o recebimento e a previsão de entrega.\n\nEndereço para entrega:\n${ENDERECO}`
+};
 export function mensagemWhatsApp(tipo, itens) {
   const linhas = itens.map(i => { const d = i.detalhe || (i.produtoId ? descProduto(produto(i.produtoId)) : ''); return `• ${i.produtoNome}${d ? ' (' + d + ')' : ''} — ${num(i.qtd)} ${i.unidade || ''}`.trim(); }).join('\n');
-  if (tipo === 'orcamento') return `Olá, ${saudacao()}! Gostaria de solicitar um orçamento dos seguintes materiais:\n\n${linhas}\n\nPoderia encaminhar os valores e as condições de pagamento?\n\nCartório de Registro de Imóveis de Assis`;
-  return `Olá! Segue nosso pedido de compra:\n\n${linhas}\n\nPor gentileza, confirmar o recebimento e a previsão de entrega.\n\nCartório de Registro de Imóveis de Assis`;
+  const modelo = (tipo === 'orcamento' ? S.alertas.msgOrcamento : S.alertas.msgPedido) || MODELOS_PADRAO[tipo];
+  return modelo.replace(/\{saudacao\}/g, saudacao()).replace(/\{itens\}/g, linhas);
 }
 export function abrirWhatsApp({ fornecedorId, itens, tipo = 'orcamento', compraId = null }) {
   const comNumero = S.fornecedores.filter(f => f.ativo !== false && (f.whatsapp || f.telefone));

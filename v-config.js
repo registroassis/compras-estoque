@@ -3,16 +3,17 @@ import * as B from './backend.js';
 import { S, auditar, gerarToken, salvarSimples, carregarDadosIniciais } from './nucleo.js';
 import { esc, ic, $, $$, modal, toast, erroAmigavel, lerForm, confirmar, dataHora, PERMISSOES, TIPOS_NOTIF, baixarArquivo, paraNumero, comoData } from './util.js';
 import { prefEfetiva } from './v-notificacoes.js';
+import { MODELOS_PADRAO, mensagemWhatsApp } from './compras-ui.js';
 
 let aba = 'usuarios', qrToken = null;
-export const pausar = () => aba === 'qr' || aba === 'listas' || aba === 'alertas';
+export const pausar = () => aba === 'qr' || aba === 'listas' || aba === 'alertas' || aba === 'mensagens';
 
 export function render(el, nav) {
   nav.subtitulo('Gestão do sistema — acesso exclusivo de administradores.');
-  const ABAS = [['usuarios', 'Usuários e permissões'], ['colaboradores', 'Colaboradores'], ['listas', 'Categorias, setores e unidades'], ['qr', 'QR Code e link público'], ['alertas', 'Prazos dos alertas'], ['backup', 'Backup']];
+  const ABAS = [['usuarios', 'Usuários e permissões'], ['colaboradores', 'Colaboradores'], ['listas', 'Categorias, setores e unidades'], ['qr', 'QR Code e link público'], ['mensagens', 'Mensagens do WhatsApp'], ['alertas', 'Prazos dos alertas'], ['backup', 'Backup']];
   el.innerHTML = `<div class="tabs">${ABAS.map(([k, r]) => `<button data-aba="${k}" class="${aba === k ? 'on' : ''}">${r}</button>`).join('')}</div><div id="cfg"></div>`;
   $$('[data-aba]').forEach(b => (b.onclick = () => { aba = b.dataset.aba; render(el, nav); }));
-  ({ usuarios, colaboradores, listas, qr, alertas, backup })[aba]($('#cfg'));
+  ({ usuarios, colaboradores, listas, qr, mensagens, alertas, backup })[aba]($('#cfg'));
 }
 
 // ---------- Usuários ----------
@@ -131,6 +132,26 @@ async function qr(el) {
   };
 }
 
+// ---------- Mensagens do WhatsApp ----------
+function mensagens(el) {
+  const atual = t => (t === 'orcamento' ? S.alertas.msgOrcamento : S.alertas.msgPedido) || MODELOS_PADRAO[t];
+  const exemplo = [{ produtoNome: 'Papel sulfite A4', detalhe: 'A4 · 75 g/m²', qtd: 2, unidade: 'caixa' }, { produtoNome: 'Clipes 4/0', detalhe: 'ACC · caixa com 500 g', qtd: 1, unidade: 'caixa' }];
+  el.innerHTML = `<div class="alert-box info small" style="margin-bottom:12px">Estes são os textos que já vêm prontos ao abrir o WhatsApp de um fornecedor (você ainda pode editar antes de enviar). Use <span class="kbd">{itens}</span> onde deve entrar a lista de produtos e quantidades, e <span class="kbd">{saudacao}</span> para "bom dia/boa tarde/boa noite" automático.</div>
+  <div class="grid g2">${[['orcamento', 'Solicitar orçamento'], ['pedido', 'Enviar pedido de compra']].map(([t, r]) => `<div class="card stack"><h3>${r}</h3>
+    <textarea class="inp" id="m-${t}" style="min-height:260px">${esc(atual(t))}</textarea>
+    <div class="row"><button class="btn sm" data-padrao="${t}">Restaurar texto padrão</button></div>
+    <div class="tiny muted">Prévia:</div><pre id="p-${t}" style="white-space:pre-wrap;background:var(--navy-50);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;font-size:.85rem;margin:0"></pre></div>`).join('')}</div>
+  <div class="row" style="margin-top:12px"><button class="btn primary" id="m-ok">${ic('check')} Salvar mensagens</button></div>`;
+  const previa = t => { const txt = $('#m-' + t).value; $('#p-' + t).textContent = txt.replace(/\{saudacao\}/g, 'bom dia').replace(/\{itens\}/g, exemplo.map(i => `• ${i.produtoNome} (${i.detalhe}) — ${i.qtd} ${i.unidade}`).join('\n')); };
+  ['orcamento', 'pedido'].forEach(t => { $('#m-' + t).oninput = () => previa(t); previa(t); });
+  $$('[data-padrao]').forEach(b => (b.onclick = () => { $('#m-' + b.dataset.padrao).value = MODELOS_PADRAO[b.dataset.padrao]; previa(b.dataset.padrao); }));
+  $('#m-ok').onclick = async () => {
+    const o = $('#m-orcamento').value.trim(), p = $('#m-pedido').value.trim();
+    if (!o.includes('{itens}') || !p.includes('{itens}')) return toast('Inclua {itens} nas duas mensagens, para a lista de produtos aparecer.', 'bad');
+    try { const l = B.lote(); l.set('config/alertas', { msgOrcamento: o, msgPedido: p }, true); auditar(l, 'editar', 'config', 'mensagens', 'Modelos das mensagens do WhatsApp alterados'); await l.commit(); toast('Mensagens salvas.', 'ok'); } catch (e) { toast(erroAmigavel(e), 'bad'); }
+  };
+}
+
 // ---------- Alertas ----------
 function alertas(el) {
   const a = S.alertas;
@@ -149,7 +170,7 @@ function alertas(el) {
     const d = lerForm($('#fa'));
     d.diasCertificado = [...new Set(String(d.diasCertificado).split(/[,; ]+/).map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 365))].sort((x, y) => y - x);
     for (const k of ['diasAprovacao', 'diasOrcamento', 'diasCompraAprovada', 'diasRecebimento', 'limiteSolicitacoesHora']) if (d[k] === null || d[k] < 0) return toast('Preencha todos os prazos com números.', 'bad');
-    try { const l = B.lote(); l.set('config/alertas', d); auditar(l, 'editar', 'config', 'alertas', 'Prazos dos alertas alterados', d); await l.commit(); toast('Prazos salvos.', 'ok'); } catch (e) { toast(erroAmigavel(e), 'bad'); }
+    try { const l = B.lote(); l.set('config/alertas', d, true); auditar(l, 'editar', 'config', 'alertas', 'Prazos dos alertas alterados', d); await l.commit(); toast('Prazos salvos.', 'ok'); } catch (e) { toast(erroAmigavel(e), 'bad'); }
   };
 }
 

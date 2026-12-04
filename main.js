@@ -42,6 +42,7 @@ async function telaLogin(msg = '') {
       <label class="f">Seu nome<input class="inp" name="nome" required value="Beatriz Silva"></label>
       <label class="f">E-mail<input class="inp" type="email" name="email" required autocomplete="username"></label>
       <label class="f">Senha (mínimo 8 caracteres)<input class="inp" type="password" name="senha" minlength="8" required autocomplete="new-password"></label>
+      ${msg ? `<div class="alert-box bad">${esc(msg)}</div>` : ''}
       <div id="l-erro" class="alert-box bad hidden"></div>
       <button class="btn gold lg block">Instalar sistema</button>
     </form>`}
@@ -55,8 +56,13 @@ async function telaLogin(msg = '') {
   const fi = $('#f-inst');
   if (fi) fi.onsubmit = async e => {
     e.preventDefault(); const b = fi.querySelector('button'); b.disabled = true; b.textContent = 'Instalando…';
-    try { pendenteInstalacao = { nome: fi.nome.value.trim(), email: fi.email.value.trim() }; await B.criarConta(pendenteInstalacao.email, fi.senha.value); }
-    catch (er) { pendenteInstalacao = null; erro(erroAmigavel(er)); b.disabled = false; b.textContent = 'Instalar sistema'; }
+    pendenteInstalacao = { nome: fi.nome.value.trim(), email: fi.email.value.trim() };
+    try { await B.criarConta(pendenteInstalacao.email, fi.senha.value); }
+    catch (er) {
+      // login já criado numa tentativa anterior: entra com ele e conclui a instalação
+      if (String(er.code || er.message).includes('email-already-in-use')) { try { await B.entrar(pendenteInstalacao.email, fi.senha.value); return; } catch (er2) { pendenteInstalacao = null; erro('Este e-mail já tem login, mas a senha não confere. Use a mesma senha da primeira tentativa ou exclua o usuário em Firebase → Authentication → Users e tente de novo.'); b.disabled = false; b.textContent = 'Instalar sistema'; return; } }
+      pendenteInstalacao = null; erro(erroAmigavel(er)); b.disabled = false; b.textContent = 'Instalar sistema';
+    }
   };
 }
 let pendenteInstalacao = null;
