@@ -177,6 +177,36 @@ export async function criarCompra({ fornecedorId, itens, status, observacoes, re
   });
 }
 
+// Junta várias compras abertas numa só: soma itens iguais, leva as solicitações junto
+// e marca as outras como canceladas ("unificada na compra nº X"), sem rejeitar as solicitações.
+export const STATUS_ABERTOS = ['aguardando_aprovacao', 'aguardando_orcamento', 'orcamento_recebido', 'aprovada'];
+export async function juntarCompras(destinoId, outrasIds) {
+  return B.transacao(async t => {
+    const dest = await t.get('compras/' + destinoId);
+    const outras = [];
+    for (const id of outrasIds) outras.push(await t.get('compras/' + id));
+    if (!dest || !STATUS_ABERTOS.includes(dest.status)) throw new Error('A compra principal precisa estar aberta (antes do pedido ao fornecedor).');
+    if (outras.some(o => !o || !STATUS_ABERTOS.includes(o.status))) throw new Error('Só é possível juntar compras que ainda não foram pedidas ao fornecedor.');
+    const itens = (dest.itens || []).map(i => ({ ...i }));
+    for (const o of outras) for (const n of o.itens || []) {
+      const ex = n.produtoId ? itens.find(i => i.produtoId === n.produtoId) : itens.find(i => !i.produtoId && i.produtoNome.toLowerCase() === n.produtoNome.toLowerCase());
+      if (ex) { ex.qtd = Number(ex.qtd) + Number(n.qtd); ex.solicitacaoIds = [...(ex.solicitacaoIds || []), ...(n.solicitacaoIds || [])]; ex.solicitantes = [...new Set([...(ex.solicitantes || []), ...(n.solicitantes || [])])]; }
+      else itens.push({ ...n });
+    }
+    const nums = outras.map(o => o.numero).join(', ');
+    const solic = [...(dest.solicitacaoIds || [])];
+    const obs = [dest.observacoes, ...outras.map(o => o.observacoes)].filter(Boolean).join(' | ');
+    for (const o of outras) {
+      (o.solicitacaoIds || []).forEach(sid => { solic.push(sid); t.update('solicitacoes/' + sid, { compraId: destinoId, compraNumero: dest.numero, tratadoEm: B.agora(), tratadoPor: nomeEu() }); });
+      t.update('compras/' + o.id, { status: 'cancelada', statusDesde: B.agora(), atualizadoEm: B.agora(), unificadaEm: destinoId, solicitacaoIds: [], historico: hist(o, 'cancelada', `Unificada na compra nº ${dest.numero}`) });
+    }
+    const upd = { itens, solicitacaoIds: solic, observacoes: obs, atualizadoEm: B.agora(), historico: hist(dest, dest.status, `Compra(s) nº ${nums} unificada(s) nesta`) };
+    upd.valorOrcado = totalCompra(upd, 'valorUnitOrcado'); upd.valorComprado = totalCompra(upd, 'valorUnitComprado');
+    t.update('compras/' + destinoId, upd);
+    auditar(t, 'editar', 'compra', destinoId, `Compras nº ${nums} unificadas na compra nº ${dest.numero} (${itens.length} item(ns))`);
+  });
+}
+
 export async function adicionarACompra(compraId, novosItens, solicitacaoIds = []) {
   const c = compra(compraId);
   const itens = [...c.itens];

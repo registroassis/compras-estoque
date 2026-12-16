@@ -17,7 +17,7 @@ export const isoDia = (d = new Date()) => { d = comoData(d); return `${d.getFull
 export const mesChave = d => { d = comoData(d); return d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` : ''; };
 export const mesRotulo = k => { const [a, m] = k.split('-'); return ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][+m - 1] + '/' + a.slice(2); };
 export function diasAte(dia) { const d = comoData(dia); if (!d) return null; const h = new Date(); h.setHours(0, 0, 0, 0); const x = new Date(d); x.setHours(0, 0, 0, 0); return Math.round((x - h) / 86400000); }
-export const diasDesde = v => { const d = comoData(v); return d ? Math.floor((Date.now() - d.getTime()) / 86400000) : null; };
+export const diasDesde = v => { const d = comoData(v); return d ? Math.max(0, Math.floor((Date.now() - d.getTime()) / 86400000)) : null; };
 export const soDigitos = s => String(s || '').replace(/\D/g, '');
 export function telefone(s) { const d = soDigitos(s); if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`; if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`; return s || ''; }
 export function linkWhatsApp(numero, texto) {

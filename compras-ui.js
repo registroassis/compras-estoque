@@ -1,5 +1,5 @@
 // Janelas compartilhadas da gestão de compras: nova compra, detalhe/fluxo, WhatsApp e recebimento.
-import { S, pode, produto, fornecedor, compra, criarCompra, adicionarACompra, atualizarCompra, registrarRecebimento, totalCompra } from './nucleo.js';
+import { S, pode, produto, fornecedor, compra, criarCompra, adicionarACompra, atualizarCompra, registrarRecebimento, totalCompra, juntarCompras, STATUS_ABERTOS } from './nucleo.js';
 import { descProduto, cpfCnpj, esc, ic, num, brl, data, dataHora, isoDia, modal, confirmar, toast, erroAmigavel, paraNumero, linkWhatsApp, saudacao, STATUS_COMPRA, ORDEM_STATUS, tagStatus, telefone, sugestaoReposicao } from './util.js';
 
 export function itemDeProduto(p, qtd, extra = {}) {
@@ -164,6 +164,7 @@ export function abrirCompra(id) {
   if (c.status === 'aprovada' && pc) acoes.push(`<button class="btn wa" data-a="wa_ped">${ic('wa')} Enviar pedido</button>`, `<button class="btn primary" data-a="pedido">${ic('cart')} Registrar pedido realizado</button>`);
   if (c.status === 'pedido_realizado' && pc) acoes.push(`<button class="btn gold" data-a="receber">${ic('in')} Registrar recebimento</button>`, `<button class="btn wa" data-a="wa_ped">${ic('wa')} WhatsApp</button>`);
   if (['aprovada', 'pedido_realizado', 'recebida'].includes(c.status)) acoes.unshift(`<button class="btn" data-a="imprimir">${ic('print')} Imprimir pedido</button>`);
+  if (pc && STATUS_ABERTOS.includes(c.status) && S.compras.some(o => o.id !== c.id && STATUS_ABERTOS.includes(o.status))) acoes.push(`<button class="btn" data-a="juntar">${ic('layers')} Juntar com outras compras</button>`);
   if (!fin && pc) acoes.push(`<button class="btn" data-a="editar">${ic('edit')} Editar dados</button>`);
   if (!fin && (pc || pa)) acoes.push(`<button class="btn danger" data-a="cancelar">${ic('x')} Cancelar compra</button>`);
 
@@ -205,8 +206,26 @@ export function abrirCompra(id) {
     if (a === 'imprimir') imprimirPedido(c);
     if (a === 'editar') { m.fechar(); janelaEditar(c); }
     if (a === 'itens') { m.fechar(); janelaItens(c); }
+    if (a === 'juntar') { m.fechar(); janelaJuntar(c); }
     if (a === 'cancelar') { const mot = await confirmar('Cancelar compra', `Cancelar a compra nº ${c.numero}? O registro e o histórico serão mantidos. As solicitações vinculadas serão marcadas como rejeitadas.`, { ok: 'Cancelar compra', perigo: true, campo: 'Motivo do cancelamento *' }); if (mot) run(() => atualizarCompra(c.id, {}, { novoStatus: 'cancelada', nota: mot }), 'Compra cancelada.'); }
   }));
+}
+
+function janelaJuntar(c) {
+  const outras = S.compras.filter(o => o.id !== c.id && STATUS_ABERTOS.includes(o.status)).sort((a, b) => (b.fornecedorId === c.fornecedorId) - (a.fornecedorId === c.fornecedorId) || b.numero - a.numero);
+  const m = modal({
+    titulo: `Juntar na compra nº ${c.numero}`, largo: true,
+    corpo: `<p style="margin-top:0">Marque as compras que devem entrar na <b>compra nº ${c.numero}</b>${c.fornecedorNome ? ` (${esc(c.fornecedorNome)})` : ''}. Os itens iguais são somados, as solicitações dos colaboradores vêm junto e as compras marcadas ficam como <b>canceladas — unificadas</b> (o histórico é mantido).</p>
+      ${outras.map(o => `<label class="check" style="padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;align-items:flex-start"><input type="checkbox" data-j="${esc(o.id)}" ${o.fornecedorId && o.fornecedorId === c.fornecedorId ? 'checked' : ''}> <span><b>Nº ${o.numero}</b> · ${esc(o.fornecedorNome || 'fornecedor a definir')} ${tagStatus(STATUS_COMPRA, o.status)}<div class="small muted">${o.itens.map(i => esc(i.produtoNome) + ' (' + num(i.qtd) + ')').join(' · ')}</div></span></label>`).join('')}`,
+    rodape: `<button class="btn" data-fechar>Cancelar</button><button class="btn primary" id="j-ok">${ic('layers')} Juntar compras</button>`
+  });
+  m.$('#j-ok').onclick = async () => {
+    const ids = m.$$('[data-j]').filter(x => x.checked).map(x => x.dataset.j);
+    if (!ids.length) return toast('Marque pelo menos uma compra.', 'bad');
+    const b = m.$('#j-ok'); b.disabled = true;
+    try { await juntarCompras(c.id, ids); toast(`${ids.length} compra(s) unificada(s) na nº ${c.numero}.`, 'ok'); m.fechar(); setTimeout(() => abrirCompra(c.id), 400); }
+    catch (e) { toast(e.message && !e.code ? e.message : erroAmigavel(e), 'bad'); b.disabled = false; }
+  };
 }
 
 function janelaValores(c, modo) {
