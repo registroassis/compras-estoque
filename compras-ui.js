@@ -68,10 +68,12 @@ export function abrirIncluirEmCompra({ itens, solicitacaoIds }) {
 }
 
 // ---------- WhatsApp ----------
-const ENDERECO = 'Cartório de Registro de Imóveis de Assis\nAv. Rui Barbosa, 890 – Centro – Assis/SP – CEP 19814-000\nTelefone: (18) 3302-1530';
+const COMPRADOR = 'VINICIUS ROCHA PINHEIRO MACHADO 70.514.746';
+const CNPJ_TECNICO = '70.514.746/0001-07';
+const ENDERECO = `${COMPRADOR}\nCNPJ: ${CNPJ_TECNICO}\nAv. Rui Barbosa, 890 – Centro – Assis/SP – CEP 19814-000\nTelefone: (18) 3302-1530`;
 export const MODELOS_PADRAO = {
   orcamento: `Olá, {saudacao}! Gostaria de solicitar um orçamento dos seguintes materiais:\n\n{itens}\n\nPoderia encaminhar os valores e as condições de pagamento?\n\n${ENDERECO}`,
-  pedido: `Olá! Segue nosso pedido de compra:\n\n{itens}\n\nPor gentileza, confirmar o recebimento e a previsão de entrega.\n\nEndereço para entrega:\n${ENDERECO}`
+  pedido: `Olá! Segue nosso pedido de compra:\n\n{itens}\n\nPor gentileza, confirmar o recebimento e a previsão de entrega.\n\nNota fiscal em nome de (e endereço de entrega):\n${ENDERECO}\n\nEnviar nota fiscal e boleto para: financeiro@registroassis.com.br`
 };
 export function mensagemWhatsApp(tipo, itens) {
   const linhas = itens.map(i => { const d = i.detalhe || (i.produtoId ? descProduto(produto(i.produtoId)) : ''); return `• ${i.produtoNome}${d ? ' (' + d + ')' : ''} — ${num(i.qtd)} ${i.unidade || ''}`.trim(); }).join('\n');
@@ -129,7 +131,7 @@ export function imprimirPedido(c) {
     .ass{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:40px}.ass div{border-top:1px solid #111;padding-top:4px;text-align:center;font-size:11px}
     .rod{margin-top:18px;font-size:9.5px;color:#777}
   </style></head><body>
-    <div class="top"><div><div class="s">REGISTRO ASSIS · COMPRAS E ESTOQUE</div><h1>Pedido de compra nº ${c.numero}</h1></div><div style="text-align:right;font-size:11px">Conferência de recebimento</div></div><div class="gold"></div>
+    <div class="top"><div><div class="s">REGISTRO ASSIS · COMPRAS E ESTOQUE</div><h1>Pedido de compra nº ${c.numero}</h1></div><div style="text-align:right;font-size:11px">Conferência de recebimento<br><b>${COMPRADOR}</b><br>CNPJ ${CNPJ_TECNICO}</div></div><div class="gold"></div>
     <div class="grid"><div><span>Fornecedor</span><b>${esc(c.fornecedorNome || '—')}</b></div><div><span>Telefone</span>${esc(telefone(f.whatsapp || f.telefone || '') || '—')}</div><div><span>CNPJ</span>${esc(cpfCnpj(f.cnpj || '') || '—')}</div>
       <div><span>Data do pedido</span>${dt(c.dataPedido)}</div><div><span>Previsão de entrega</span>${dt(c.previsaoEntrega)}</div><div><span>Responsável pela compra</span>${esc(c.responsavel || '—')}</div></div>
     <table><thead><tr><th class="c">#</th><th>Produto</th><th style="text-align:right">Qtd. pedida</th><th>Unid.</th><th class="box">Qtd. recebida</th><th class="box">Conferido ✓</th></tr></thead><tbody>${linhas}</tbody></table>
